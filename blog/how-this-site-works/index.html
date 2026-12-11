@@ -1,0 +1,58 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>How this site works · Mesut Schwarz</title><meta name="description" content="Private source repo, Astro build in GitHub Actions, static output on GitHub Pages."><link rel="canonical" href="https://mesutschwarz.github.io/blog/how-this-site-works/"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="alternate" type="application/rss+xml" title="Mesut Schwarz" href="/rss.xml"><link rel="sitemap" href="/sitemap-index.xml"><meta property="og:title" content="How this site works · Mesut Schwarz"><meta property="og:description" content="Private source repo, Astro build in GitHub Actions, static output on GitHub Pages."><meta property="og:type" content="website"><meta property="og:url" content="https://mesutschwarz.github.io/blog/how-this-site-works/"><meta name="generator" content="Astro v7.5.0"><!-- Apply the saved theme before paint to avoid a flash. --><script>
+      (() => {
+        const saved = localStorage.getItem('theme');
+        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script><link rel="stylesheet" href="/_astro/Base.IHo8oaSO.css"><style>.callout[data-astro-cid-lnlu5god]{--c:var(--accent);border:1px solid color-mix(in srgb, var(--c) 45%, transparent);border-left:5px solid var(--c);background:color-mix(in srgb, var(--c) 9%, var(--card));border-radius:var(--radius);margin:1.5rem 0;padding:.75rem 1rem}.callout[data-astro-cid-lnlu5god].tip{--c:#2f9e44}.callout[data-astro-cid-lnlu5god].warning{--c:#e8a317}.callout[data-astro-cid-lnlu5god].danger{--c:#e03131}.head[data-astro-cid-lnlu5god]{font-family:var(--font-mono);letter-spacing:.05em;color:var(--c);margin:0 0 .25rem;font-size:.8rem;font-weight:700}.body[data-astro-cid-lnlu5god] p{margin:.25rem 0}.term[data-astro-cid-5yfwllzt]{border-radius:var(--radius);background:#0d1117;border:1px solid #222;margin:1.5rem 0;overflow:hidden}.bar[data-astro-cid-5yfwllzt]{color:#8b949e;background:#1c2128;align-items:center;gap:6px;padding:.45rem .7rem;font-size:.8rem;display:flex}.bar[data-astro-cid-5yfwllzt] i[data-astro-cid-5yfwllzt]{background:#ff5f56;border-radius:50%;width:11px;height:11px}.bar[data-astro-cid-5yfwllzt] i[data-astro-cid-5yfwllzt]:nth-child(2){background:#ffbd2e}.bar[data-astro-cid-5yfwllzt] i[data-astro-cid-5yfwllzt]:nth-child(3){background:#27c93f}.bar[data-astro-cid-5yfwllzt] span[data-astro-cid-5yfwllzt]{font-family:var(--font-mono);margin-left:.5rem}pre[data-astro-cid-5yfwllzt]{color:#c9d1d9;background:0 0;border:0;border-radius:0;margin:0;font-size:.88rem}.ps[data-astro-cid-5yfwllzt]{color:var(--gb-2)}.cmd[data-astro-cid-5yfwllzt]{color:#fff}.out[data-astro-cid-5yfwllzt]{color:#8b949e}
+</style><link rel="stylesheet" href="/_astro/_..uTM8H5fx.css"></head><body><header class="site-header" data-astro-cid-nen7h5rs><div class="container wide bar" data-astro-cid-nen7h5rs><a href="/" class="brand pixel" aria-label="Home" data-astro-cid-nen7h5rs><span class="dot" aria-hidden="true" data-astro-cid-nen7h5rs></span>Mesut Schwarz</a><nav aria-label="Main" data-astro-cid-nen7h5rs><a href="/" data-astro-cid-nen7h5rs>Home</a><a href="/blog/" aria-current="page" data-astro-cid-nen7h5rs>Blog</a><a href="/projects/" data-astro-cid-nen7h5rs>Projects</a><a href="/lab/" data-astro-cid-nen7h5rs>Lab</a><a href="/about/" data-astro-cid-nen7h5rs>About</a><button id="theme-toggle" class="toggle" type="button" aria-label="Toggle dark mode" title="Toggle theme" data-astro-cid-nen7h5rs><span class="sun" data-astro-cid-nen7h5rs>☀</span><span class="moon" data-astro-cid-nen7h5rs>☾</span></button></nav></div></header><script type="module">document.getElementById(`theme-toggle`)?.addEventListener(`click`,()=>{let e=document.documentElement,t=e.dataset.theme===`dark`?`light`:`dark`;e.dataset.theme=t,localStorage.setItem(`theme`,t)});</script><main class="container"><article class="prose" data-astro-cid-jo55ryrt><header data-astro-cid-jo55ryrt><p class="muted small" data-astro-cid-jo55ryrt><time datetime="2026-12-07T00:00:00.000Z" data-astro-cid-jo55ryrt>7 Dec 2026</time> · 1 min read</p><h1 data-astro-cid-jo55ryrt>How this site works</h1><p class="lead muted" data-astro-cid-jo55ryrt>Private source repo, Astro build in GitHub Actions, static output on GitHub Pages.</p><div data-astro-cid-jo55ryrt><a class="tag" href="/tags/meta/" data-astro-cid-jo55ryrt>#meta</a><a class="tag" href="/tags/astro/" data-astro-cid-jo55ryrt>#astro</a><a class="tag" href="/tags/github/" data-astro-cid-jo55ryrt>#github</a></div></header><p>The whole site is static HTML. There is no server, no database and no CMS.</p>
+<h2 id="the-pipeline">The pipeline</h2>
+<ol>
+<li>Source lives in a <strong>private</strong> repo (<code>mesutschwarz/website</code>).</li>
+<li>Every push to <code>main</code> triggers a GitHub Actions workflow.</li>
+<li>Astro turns Markdown/MDX + components into plain HTML, CSS and a little JS.</li>
+<li>The output (only the output) is pushed to the public repo
+<code>mesutschwarz/mesutschwarz.github.io</code>, which GitHub Pages serves.</li>
+</ol>
+<aside class="callout tip" data-astro-cid-lnlu5god><p class="head" data-astro-cid-lnlu5god><span aria-hidden="true" data-astro-cid-lnlu5god>★</span> Why two repos?</p><div class="body" data-astro-cid-lnlu5god><p>GitHub Pages on the Free plan only serves public repos. Keeping drafts, notes and
+history in a private repo and publishing only the built site keeps everything else private.</p></div></aside>
+<h2 id="where-things-go">Where things go</h2>
+<table>
+<thead>
+<tr>
+<th>I want to…</th>
+<th>Put it in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>write a post</td>
+<td><code>src/content/posts/my-post.md</code> (or <code>.mdx</code>)</td>
+</tr>
+<tr>
+<td>add a project card</td>
+<td><code>src/content/projects/my-project.md</code></td>
+</tr>
+<tr>
+<td>publish a standalone HTML/JS app</td>
+<td><code>public/lab/my-app/index.html</code> + an entry in <code>src/data/lab.ts</code></td>
+</tr>
+<tr>
+<td>add an image</td>
+<td><code>public/images/...</code> and use <code>![alt](/images/...)</code></td>
+</tr>
+<tr>
+<td>make a new component</td>
+<td><code>src/components/mdx/</code> and register it in <code>index.ts</code></td>
+</tr>
+<tr>
+<td>change name, links, menu</td>
+<td><code>src/site.config.ts</code></td>
+</tr>
+</tbody>
+</table>
+<figure class="term" data-astro-cid-5yfwllzt><div class="bar" data-astro-cid-5yfwllzt><i data-astro-cid-5yfwllzt></i><i data-astro-cid-5yfwllzt></i><i data-astro-cid-5yfwllzt></i><span data-astro-cid-5yfwllzt>local preview</span></div><pre data-astro-cid-5yfwllzt><span class="cmd" data-astro-cid-5yfwllzt><span class="ps" data-astro-cid-5yfwllzt>$</span> npm install
+</span><span class="cmd" data-astro-cid-5yfwllzt><span class="ps" data-astro-cid-5yfwllzt>$</span> npm run dev
+</span><span class="out" data-astro-cid-5yfwllzt>astro  ready
+</span><span class="out" data-astro-cid-5yfwllzt>┃ Local    http://localhost:4321/
+</span></pre></figure></article><nav class="pager" data-astro-cid-jo55ryrt><a href="/blog/hello-world/" data-astro-cid-jo55ryrt>← Hello, world</a><a href="/blog/mdx-showcase/" data-astro-cid-jo55ryrt>MDX showcase →</a></nav></main><footer class="container wide" data-astro-cid-jo6i4kqk><p data-astro-cid-jo6i4kqk>© 2026 Mesut Schwarz ·<a href="https://github.com/mesutschwarz" data-astro-cid-jo6i4kqk>GitHub</a> ·<a href="/rss.xml" data-astro-cid-jo6i4kqk>RSS</a></p><p class="muted small" data-astro-cid-jo6i4kqk>Static site built with Astro + MDX · last build 2026-12-11 15:44 UTC</p></footer></body></html>

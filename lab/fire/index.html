@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pixel fire · Lab</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #070707; overflow: hidden; }
+    canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; cursor: pointer; }
+    p { position: fixed; left: 10px; top: 6px; margin: 0; font: 11px ui-monospace, monospace; color: #888; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <p id="info">The PSX Doom fire effect · click to turn the fire off/on</p>
+  <script>
+    // Each pixel copies the one below it, slightly cooled and shifted sideways at random.
+    const W = 160, H = 100;
+    const canvas = document.getElementById('c');
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    const img = ctx.createImageData(W, H);
+    const heat = new Uint8Array(W * H);
+
+    // 37-step palette: black -> red -> orange -> yellow -> white.
+    const stops = [[7, 7, 7], [87, 15, 7], [159, 47, 7], [207, 79, 7], [223, 111, 15], [215, 135, 23], [199, 151, 31], [191, 175, 47], [207, 207, 111], [255, 255, 255]];
+    const palette = [];
+    for (let i = 0; i < 37; i++) {
+      const f = (i / 36) * (stops.length - 1), a = Math.floor(f), b = Math.min(a + 1, stops.length - 1), m = f - a;
+      palette.push(stops[a].map((v, j) => v + (stops[b][j] - v) * m));
+    }
+
+    let burning = true;
+    const setSource = (v) => { for (let x = 0; x < W; x++) heat[(H - 1) * W + x] = v; };
+    setSource(36);
+    canvas.onclick = () => { burning = !burning; setSource(burning ? 36 : 0); };
+
+    function spread() {
+      for (let x = 0; x < W; x++) {
+        for (let y = 1; y < H; y++) {
+          const src = y * W + x;
+          const p = heat[src];
+          if (p === 0) { heat[src - W] = 0; continue; }
+          const r = (Math.random() * 3) | 0;
+          const dst = Math.max(0, src - W - r + 1);
+          heat[dst] = Math.max(0, p - (r & 1));
+        }
+      }
+    }
+
+    let last = 0;
+    function frame(t) {
+      if (t - last > 30) { spread(); last = t; }
+      const d = img.data;
+      for (let i = 0; i < heat.length; i++) {
+        const c = palette[heat[i]];
+        d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

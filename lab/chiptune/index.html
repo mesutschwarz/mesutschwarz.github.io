@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chiptune keyboard · Lab</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0f380f; color: #9bbc0f; font: 12px ui-monospace, monospace; }
+    body { display: flex; flex-direction: column; gap: 8px; padding: 10px; box-sizing: border-box; }
+    canvas { width: 100%; flex: 1; min-height: 60px; background: #9bbc0f; border-radius: 6px; image-rendering: pixelated; }
+    .bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    button, select { font: inherit; background: #306230; color: #9bbc0f; border: 0; padding: 4px 10px; border-radius: 4px; cursor: pointer; }
+    button:hover { background: #8bac0f; color: #0f380f; }
+    .keys { position: relative; display: flex; height: 110px; user-select: none; touch-action: none; }
+    .key { flex: 1; background: #9bbc0f; border: 1px solid #0f380f; border-radius: 0 0 6px 6px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; color: #306230; cursor: pointer; }
+    .key.black { position: absolute; width: 5.5%; height: 62%; background: #0f380f; color: #8bac0f; border-color: #306230; z-index: 1; }
+    .key.on { background: #8bac0f !important; color: #0f380f; }
+  </style>
+</head>
+<body>
+  <canvas id="scope" width="320" height="80"></canvas>
+  <div class="bar">
+    <label>Wave <select id="wave">
+      <option value="square">square</option>
+      <option value="triangle">triangle</option>
+      <option value="sawtooth">sawtooth</option>
+      <option value="sine">sine</option>
+    </select></label>
+    <button id="down">Oct −</button><span id="oct">oct 4</span><button id="up">Oct +</button>
+    <button id="demo">▶ Demo arpeggio</button>
+    <span>Keys: A W S E D F T G Y H U J K</span>
+  </div>
+  <div class="keys" id="keys"></div>
+  <script>
+    // Web Audio "chip" keyboard: one oscillator per note, short envelope, live oscilloscope.
+    const keyMap = 'awsedftgyhujk';
+    const blackSet = new Set([1, 3, 6, 8, 10]);
+    let ac, master, analyser, octave = 4;
+    const voices = new Map();
+
+    function audio() {
+      if (!ac) {
+        ac = new AudioContext();
+        master = ac.createGain(); master.gain.value = 0.18;
+        analyser = ac.createAnalyser(); analyser.fftSize = 1024;
+        master.connect(analyser); analyser.connect(ac.destination);
+        drawScope();
+      }
+      return ac;
+    }
+
+    const freq = (semi) => 440 * 2 ** ((semi + (octave - 4) * 12 - 9) / 12);
+
+    function noteOn(semi, when = 0, length = 0) {
+      const a = audio();
+      const t = when || a.currentTime;
+      const osc = a.createOscillator();
+      const g = a.createGain();
+      osc.type = document.getElementById('wave').value;
+      osc.frequency.value = freq(semi);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(1, t + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.4, t + 0.15);
+      osc.connect(g); g.connect(master);
+      osc.start(t);
+      if (length) { g.gain.setTargetAtTime(0, t + length, 0.03); osc.stop(t + length + 0.2); return; }
+      voices.set(semi, { osc, g });
+      keyEls[semi]?.classList.add('on');
+    }
+
+    function noteOff(semi) {
+      const v = voices.get(semi);
+      if (!v) return;
+      v.g.gain.setTargetAtTime(0, ac.currentTime, 0.04);
+      v.osc.stop(ac.currentTime + 0.3);
+      voices.delete(semi);
+      keyEls[semi]?.classList.remove('on');
+    }
+
+    // Build the on-screen keyboard (C to C, 13 keys).
+    const keysEl = document.getElementById('keys');
+    const keyEls = [];
+    const whites = [0, 2, 4, 5, 7, 9, 11, 12];
+    for (let s = 0; s <= 12; s++) {
+      const el = document.createElement('div');
+      el.className = 'key' + (blackSet.has(s) ? ' black' : '');
+      el.textContent = keyMap[s].toUpperCase();
+      if (blackSet.has(s)) el.style.left = `${(whites.indexOf(s - 1) + 1) * (100 / 8) - 2.75}%`;
+      el.addEventListener('pointerdown', (e) => { e.preventDefault(); noteOn(s); });
+      el.addEventListener('pointerup', () => noteOff(s));
+      el.addEventListener('pointerleave', () => noteOff(s));
+      keysEl.appendChild(el);
+      keyEls[s] = el;
+    }
+
+    addEventListener('keydown', (e) => {
+      const s = keyMap.indexOf(e.key.toLowerCase());
+      if (s >= 0 && !e.repeat && !voices.has(s)) noteOn(s);
+    });
+    addEventListener('keyup', (e) => {
+      const s = keyMap.indexOf(e.key.toLowerCase());
+      if (s >= 0) noteOff(s);
+    });
+
+    const octEl = document.getElementById('oct');
+    document.getElementById('down').onclick = () => { octave = Math.max(2, octave - 1); octEl.textContent = `oct ${octave}`; };
+    document.getElementById('up').onclick = () => { octave = Math.min(6, octave + 1); octEl.textContent = `oct ${octave}`; };
+
+    // An original arpeggio pattern (I - vi - IV - V), scheduled ahead on the audio clock.
+    document.getElementById('demo').onclick = () => {
+      const a = audio();
+      const chords = [[0, 4, 7, 12], [-3, 0, 4, 9], [-7, -3, 0, 5], [-5, -1, 2, 7]];
+      const step = 0.11;
+      let t = a.currentTime + 0.05;
+      for (let bar = 0; bar < 2; bar++)
+        for (const chord of chords)
+          for (let r = 0; r < 2; r++)
+            for (const n of [...chord, chord[2], chord[1]]) { noteOn(n, t, step * 0.9); t += step; }
+    };
+
+    // Oscilloscope.
+    function drawScope() {
+      const c = document.getElementById('scope');
+      const g = c.getContext('2d');
+      const data = new Uint8Array(analyser.fftSize);
+      (function frame() {
+        analyser.getByteTimeDomainData(data);
+        g.fillStyle = '#9bbc0f'; g.fillRect(0, 0, c.width, c.height);
+        g.fillStyle = '#0f380f';
+        for (let x = 0; x < c.width; x++) {
+          const v = data[Math.floor((x / c.width) * data.length)] / 255;
+          g.fillRect(x, Math.round(v * (c.height - 2)), 2, 2);
+        }
+        requestAnimationFrame(frame);
+      })();
+    }
+  </script>
+</body>
+</html>

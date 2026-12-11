@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>8x8 tile editor · Lab</title>
+  <style>
+    html, body { margin: 0; min-height: 100%; background: #0f380f; color: #9bbc0f; font: 12px ui-monospace, monospace; }
+    body { display: flex; gap: 16px; padding: 12px; box-sizing: border-box; flex-wrap: wrap; align-items: flex-start; }
+    #grid { display: grid; grid-template-columns: repeat(8, 1fr); width: min(60vh, 320px); aspect-ratio: 1; border: 2px solid #306230; touch-action: none; }
+    #grid div { border: 1px solid rgba(15, 56, 15, 0.25); }
+    .side { display: flex; flex-direction: column; gap: 10px; min-width: 220px; flex: 1; }
+    .pal { display: flex; gap: 6px; }
+    .pal button { width: 34px; height: 34px; border: 2px solid #306230; border-radius: 4px; cursor: pointer; }
+    .pal button.sel { outline: 3px solid #9bbc0f; outline-offset: 2px; }
+    #preview { width: 144px; height: 144px; image-rendering: pixelated; border: 2px solid #306230; }
+    pre { margin: 0; padding: 8px; background: #081f08; border-radius: 4px; white-space: pre-wrap; font-size: 11px; }
+    .row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .row button { font: inherit; background: #306230; color: #9bbc0f; border: 0; padding: 4px 10px; border-radius: 4px; cursor: pointer; }
+    .row button:hover { background: #8bac0f; color: #0f380f; }
+  </style>
+</head>
+<body>
+  <div id="grid"></div>
+  <div class="side">
+    <div class="pal" id="pal"></div>
+    <canvas id="preview" width="24" height="24" title="3x3 tiled preview"></canvas>
+    <div class="row">
+      <button id="clear">Clear</button>
+      <button id="invert">Invert</button>
+      <button id="flip">Flip H</button>
+      <button id="copy">Copy C array</button>
+    </div>
+    <pre id="out"></pre>
+  </div>
+  <script>
+    // Draw an 8x8 tile with 4 shades and export it in Game Boy 2bpp format for GBDK.
+    // Each row is 2 bytes: low bit plane first, then high bit plane.
+    const shades = ['#9bbc0f', '#8bac0f', '#306230', '#0f380f'];
+    let px = new Uint8Array(64);
+    let current = 3;
+
+    // Start with a small heart so the export is not empty.
+    const heart = [
+      '00000000', '03300330', '33333333', '33333333',
+      '03333330', '00333300', '00033000', '00000000',
+    ];
+    heart.forEach((row, y) => [...row].forEach((c, x) => (px[y * 8 + x] = Number(c))));
+
+    const grid = document.getElementById('grid');
+    const cells = [];
+    for (let i = 0; i < 64; i++) {
+      const d = document.createElement('div');
+      grid.appendChild(d);
+      cells.push(d);
+    }
+
+    const pal = document.getElementById('pal');
+    shades.forEach((c, i) => {
+      const b = document.createElement('button');
+      b.style.background = c;
+      b.title = `Colour ${i}`;
+      b.onclick = () => { current = i; [...pal.children].forEach((x, j) => x.classList.toggle('sel', j === i)); };
+      pal.appendChild(b);
+    });
+    pal.children[current].classList.add('sel');
+
+    let painting = false;
+    function paintAt(e) {
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const i = cells.indexOf(el);
+      if (i >= 0) { px[i] = current; render(); }
+    }
+    grid.addEventListener('pointerdown', (e) => { painting = true; paintAt(e); });
+    addEventListener('pointerup', () => (painting = false));
+    addEventListener('pointermove', (e) => painting && paintAt(e));
+
+    const hex = (n) => '0x' + n.toString(16).toUpperCase().padStart(2, '0');
+
+    function encode() {
+      const bytes = [];
+      for (let y = 0; y < 8; y++) {
+        let lo = 0, hi = 0;
+        for (let x = 0; x < 8; x++) {
+          const c = px[y * 8 + x], bit = 7 - x;
+          lo |= (c & 1) << bit;
+          hi |= ((c >> 1) & 1) << bit;
+        }
+        bytes.push(lo, hi);
+      }
+      return bytes;
+    }
+
+    function render() {
+      px.forEach((c, i) => (cells[i].style.background = shades[c]));
+      const g = document.getElementById('preview').getContext('2d');
+      for (let ty = 0; ty < 3; ty++)
+        for (let tx = 0; tx < 3; tx++)
+          px.forEach((c, i) => { g.fillStyle = shades[c]; g.fillRect(tx * 8 + (i % 8), ty * 8 + ((i / 8) | 0), 1, 1); });
+      const b = encode();
+      const rows = [];
+      for (let i = 0; i < 16; i += 4) rows.push('  ' + b.slice(i, i + 4).map(hex).join(', '));
+      document.getElementById('out').textContent =
+        `// 8x8 tile, 2bpp, 16 bytes\nconst unsigned char my_tile[] = {\n${rows.join(',\n')}\n};`;
+    }
+
+    document.getElementById('clear').onclick = () => { px.fill(0); render(); };
+    document.getElementById('invert').onclick = () => { px = px.map((c) => 3 - c); render(); };
+    document.getElementById('flip').onclick = () => {
+      const n = new Uint8Array(64);
+      for (let i = 0; i < 64; i++) n[i] = px[((i / 8) | 0) * 8 + (7 - (i % 8))];
+      px = n; render();
+    };
+    document.getElementById('copy').onclick = async (e) => {
+      await navigator.clipboard?.writeText(document.getElementById('out').textContent);
+      e.target.textContent = 'Copied!';
+      setTimeout(() => (e.target.textContent = 'Copy C array'), 900);
+    };
+
+    render();
+  </script>
+</body>
+</html>
