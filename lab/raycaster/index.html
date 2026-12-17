@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Raycaster · Lab</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0f380f; overflow: hidden; }
+    canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; outline: none; }
+    p { position: fixed; left: 10px; bottom: 6px; margin: 0; font: 11px ui-monospace, monospace; color: #9bbc0f; }
+  </style>
+</head>
+<body>
+  <canvas id="c" tabindex="0"></canvas>
+  <p>Wolfenstein-style raycaster · click, then arrows / WASD to walk · M toggles the map</p>
+  <script>
+    // DDA raycasting on a grid map, shaded with the 4 Game Boy greens.
+    const W = 160, H = 144;
+    const canvas = document.getElementById('c');
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    const C = ['#0f380f', '#306230', '#8bac0f', '#9bbc0f'];
+
+    const MAP = [
+      '################',
+      '#......#.......#',
+      '#......#..##...#',
+      '#..##..........#',
+      '#..##.....#....#',
+      '#.........#....#',
+      '#####..####....#',
+      '#..............#',
+      '#...#......##..#',
+      '#...#......##..#',
+      '#...####.......#',
+      '#..........#...#',
+      '#..#####...#...#',
+      '#..............#',
+      '#......#.......#',
+      '################',
+    ];
+    const wall = (x, y) => MAP[y | 0]?.[x | 0] !== '.';
+
+    let px = 2.5, py = 2.5, angle = 0.3, showMap = true;
+    const keys = new Set();
+    addEventListener('keydown', (e) => {
+      keys.add(e.key.toLowerCase());
+      if (e.key.toLowerCase() === 'm') showMap = !showMap;
+      if (e.key.startsWith('Arrow')) e.preventDefault();
+    });
+    addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+    canvas.addEventListener('click', () => canvas.focus());
+
+    function move(dt) {
+      const rot = 2.2 * dt, speed = 2.6 * dt;
+      if (keys.has('arrowleft') || keys.has('a')) angle -= rot;
+      if (keys.has('arrowright') || keys.has('d')) angle += rot;
+      let f = 0;
+      if (keys.has('arrowup') || keys.has('w')) f += speed;
+      if (keys.has('arrowdown') || keys.has('s')) f -= speed;
+      const nx = px + Math.cos(angle) * f, ny = py + Math.sin(angle) * f;
+      if (!wall(nx, py)) px = nx;
+      if (!wall(px, ny)) py = ny;
+    }
+
+    function render() {
+      ctx.fillStyle = C[3]; ctx.fillRect(0, 0, W, H / 2);  // ceiling
+      ctx.fillStyle = C[2]; ctx.fillRect(0, H / 2, W, H / 2); // floor
+      const fov = 0.66;
+      const dirX = Math.cos(angle), dirY = Math.sin(angle);
+      const planeX = -dirY * fov, planeY = dirX * fov;
+      for (let x = 0; x < W; x++) {
+        const cam = (2 * x) / W - 1;
+        const rx = dirX + planeX * cam, ry = dirY + planeY * cam;
+        let mx = px | 0, my = py | 0;
+        const ddx = Math.abs(1 / rx), ddy = Math.abs(1 / ry);
+        const sx = rx < 0 ? -1 : 1, sy = ry < 0 ? -1 : 1;
+        let sdx = (rx < 0 ? px - mx : mx + 1 - px) * ddx;
+        let sdy = (ry < 0 ? py - my : my + 1 - py) * ddy;
+        let side = 0;
+        for (let i = 0; i < 64; i++) {
+          if (sdx < sdy) { sdx += ddx; mx += sx; side = 0; } else { sdy += ddy; my += sy; side = 1; }
+          if (wall(mx, my)) break;
+        }
+        const dist = side === 0 ? sdx - ddx : sdy - ddy;
+        const h = Math.min(H, (H / dist) | 0);
+        const top = ((H - h) / 2) | 0;
+        // Two wall shades by side; far walls get a 50% dither "fog" in the floor colour.
+        ctx.fillStyle = C[side];
+        ctx.fillRect(x, top, 1, h);
+        if (dist > 6) {
+          ctx.fillStyle = C[2];
+          for (let y = top + (x & 1); y < top + h; y += 2) ctx.fillRect(x, y, 1, 1);
+        }
+      }
+      if (showMap) {
+        for (let y = 0; y < MAP.length; y++)
+          for (let x = 0; x < MAP[y].length; x++) {
+            ctx.fillStyle = MAP[y][x] === '#' ? C[0] : C[3];
+            ctx.fillRect(2 + x * 2, 2 + y * 2, 2, 2);
+          }
+        ctx.fillStyle = '#e03131';
+        ctx.fillRect(2 + px * 2 - 1, 2 + py * 2 - 1, 2, 2);
+      }
+    }
+
+    let prev = performance.now();
+    function frame(t) {
+      move(Math.min(0.05, (t - prev) / 1000));
+      prev = t;
+      render();
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
